@@ -16,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
           "/achievements",
           "/certificats",
           "/stats",
+          "/team",
         ],
       },
     ],
