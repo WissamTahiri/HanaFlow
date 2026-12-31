@@ -54,9 +54,7 @@ jobs:
   e2e:
     name: Playwright e2e
     runs-on: ubuntu-latest
-    # E2e n'est requis que sur PR vers master ; sur push direct sur master on
-    # skippe (les unit tests + le quality check suffisent comme gate de merge)
-    if: github.event_name == 'pull_request'
+    # Tourne aussi sur push : on pousse directement sur master
     defaults:
       run:
         working-directory: hanaflow-next

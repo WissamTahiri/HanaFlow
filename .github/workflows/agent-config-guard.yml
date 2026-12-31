@@ -1,0 +1,41 @@
+name: agent-config-guard
+# pull_request_target exécute la version du workflow de la branche par défaut,
+# donc une PR ne peut pas modifier ce contrôle.
+# Ne JAMAIS ajouter ici de checkout ni d'exécution du code de la PR.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+concurrency:
+  group: agent-config-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  agent-config-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Relire les fichiers qui exécutent du code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          TOTAL: ${{ github.event.pull_request.changed_files }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'agent-config-ok') }}
+        run: |
+          set -euo pipefail
+          if [ "$TOTAL" -gt 3000 ]; then echo "Trop de fichiers pour être contrôlés."; exit 1; fi
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          changed=$(printf '%s\n' "$files" | grep -E '(^|/)(\.claude/|\.github/|\.cursor/|\.gemini/|\.vscode/tasks\.json$|\.mcp\.json$|\.npmrc$|package\.json$|CLAUDE\.md$|AGENTS\.md$)' || true)
+          [ -z "$changed" ] && exit 0
+          # un nouveau commit annule l'accord donné sur l'ancien
+          if [ "$ACTION" = "synchronize" ] || [ "$ACTION" = "reopened" ]; then
+            if [ "$APPROVED" = "true" ]; then gh api -X DELETE "repos/$REPO/issues/$PR/labels/agent-config-ok" >/dev/null; fi
+            APPROVED=false
+          fi
+          [ "$APPROVED" = "true" ] && exit 0
+          echo "À relire, puis poser le label agent-config-ok :"
+          printf '%s\n' "$changed"
+          exit 1
