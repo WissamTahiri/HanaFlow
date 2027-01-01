@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { hashToken } from "../src/lib/auth";
 import { makeUser, deleteUserByEmail, prisma } from "./helpers/user";
+import { waitForForm } from "./helpers/form";
 import crypto from "crypto";
 
 test.describe("password reset flow", () => {
@@ -44,6 +45,7 @@ test.describe("password reset flow", () => {
 
     // 3) Reset via la page
     await page.goto(`/reset-password?token=${rawToken}`);
+    await waitForForm(page);
     await page.getByLabel(/nouveau mot de passe/i).fill("NewPwd1234!");
     await page.getByLabel(/confirmer/i).fill("NewPwd1234!");
     await page.getByRole("button", { name: /définir/i }).click();
@@ -51,6 +53,7 @@ test.describe("password reset flow", () => {
 
     // 4) Login avec le nouveau mdp
     await page.goto("/login");
+    await waitForForm(page);
     await page.getByLabel("Adresse email").fill(u.email);
     await page.getByLabel("Mot de passe", { exact: true }).fill("NewPwd1234!");
     await page.getByRole("button", { name: /se connecter/i }).click();

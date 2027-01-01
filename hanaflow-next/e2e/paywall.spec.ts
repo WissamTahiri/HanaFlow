@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { makeUser, deleteUserByEmail, promoteToPro } from "./helpers/user";
+import { waitForForm } from "./helpers/form";
 
 test.describe("paywall : accès examen Pro", () => {
   const free = makeUser("free");
@@ -22,6 +23,7 @@ test.describe("paywall : accès examen Pro", () => {
 
   test("user free voit la paywall sur /certifications/fi/examen", async ({ page }) => {
     await page.goto("/login");
+    await waitForForm(page);
     await page.getByLabel("Adresse email").fill(free.email);
     await page.getByLabel("Mot de passe", { exact: true }).fill(free.password);
     await page.getByRole("button", { name: /se connecter/i }).click();
@@ -36,6 +38,7 @@ test.describe("paywall : accès examen Pro", () => {
 
   test("user pro peut démarrer l'examen FI", async ({ page }) => {
     await page.goto("/login");
+    await waitForForm(page);
     await page.getByLabel("Adresse email").fill(pro.email);
     await page.getByLabel("Mot de passe", { exact: true }).fill(pro.password);
     await page.getByRole("button", { name: /se connecter/i }).click();

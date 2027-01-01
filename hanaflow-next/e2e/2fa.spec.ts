@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { generateCurrentCode } from "../src/lib/totp";
 import { decryptTotpSecret } from "../src/lib/totpCrypto";
 import { makeUser, deleteUserByEmail, prisma } from "./helpers/user";
+import { waitForForm } from "./helpers/form";
 
 test.describe("2FA enroll → login → backup code", () => {
   const u = makeUser("2fa");
@@ -47,6 +48,7 @@ test.describe("2FA enroll → login → backup code", () => {
 
     // Nouveau login : doit demander 2FA
     await page.goto("/login");
+    await waitForForm(page);
     await page.getByLabel("Adresse email").fill(u.email);
     await page.getByLabel("Mot de passe", { exact: true }).fill(u.password);
     await page.getByRole("button", { name: /se connecter/i }).click();
